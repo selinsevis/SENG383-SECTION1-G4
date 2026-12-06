@@ -49,9 +49,14 @@ or restore removed specialist links. SQLite files and uploads are ignored by Git
 Run the seed after a schema update; startup checks will tell you if it is needed.
 
 Copy `server/.env.example` to `server/.env` to set `JWT_SECRET` and optionally
-`DB_PATH`. Without a secret, a development-only default is used. `AI_MODE=mock`
-is the only implemented provider mode. Non-mock configuration returns 503;
-there is no real Gemini/GitHub Models call or API-key requirement in this version.
+`DB_PATH`. Without a secret, a development-only default is used.
+
+`AI_MODE=mock` is the default and runs offline in tests and CI. To demo Gemini,
+set `AI_MODE=gemini` and `GEMINI_API_KEY` in `server/.env` and restart the server.
+Optionally set `GEMINI_MODEL` to override `gemini-flash-latest`. Keep the key in
+your local environment and use synthetic records for the demo. Open a child's
+weekly summary as a parent or linked specialist, select a week with records,
+and generate a summary. The result should be labelled `AI-generated · gemini`.
 
 ## Demo accounts
 
