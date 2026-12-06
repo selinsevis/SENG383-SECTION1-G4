@@ -44,7 +44,7 @@
 | PMP-2 | Selin Nur Seviş | 1 | Sprint 1 |
 | PMP-3 | Selin Nur Seviş | 1 | Sprint 2 |
 | PMP-4 | Selin Nur Seviş | 1 | Sprint 3 |
-| PMP-5 | Selin Nur Seviş | 1 | Sprint 4 |
+| PMP-5 | Selin Nur Seviş | 1 | Sprint 3 |
 | PMP-6 | Selin Nur Seviş | 1 | Sprint 4 |
 | M1 | Selin Nur Seviş | 8 | Sprint 1, 2, 4 |
 | M2 | Selin Nur Seviş | 3 | Sprint 2, 4 |
@@ -145,14 +145,42 @@ M1 login page and role routing, M2, M3, M4, the first end-to-end test running in
 
 ## PMP-5. Progress Review: Final (v1.0)
 
-**Jira board screenshot:**  
+**Date of review:** 2026-12-06 (end of Week 10, last day of Sprint 3)
+
+**Jira board screenshot:**
+
+![Jira board at the end of Sprint 3](img/pmp5-jira-board.png)
 
 | Epic | Planned for this point | Status (Done / In progress / Not started) |
 |---|---|---|
-| | | |
-| | | |
+| PMP-4 | Progress review v0.2 (G4-45) | Done (this pull request series) |
+| PMP-5 | Progress review at the end of Sprint 3 (G4-54) | Done (this section) |
+| PMP-6 | Retrospective (G4-55) | Not started (Sprint 4) |
+| M1 | SRS and SDD final versions (G4-58, G4-59); E2E test (G4-46) | In progress: E2E test done; SRS and SDD final versions in review |
+| M2 | E2E test (G4-47) | Done |
+| M3 | Weekly schedule view (G4-33); E2E test (G4-48, Sprint 4) | In progress: events API and monthly calendar done; weekly view in progress |
+| M4 | E2E test (G4-49) | Done |
+| M5 | Entries API with edited mark (G4-37), entries page (G4-38); E2E test (G4-50, Sprint 4) | Done (E2E test in Sprint 4) |
+| M6 | Upload/download API (G4-39), documents page (G4-40); E2E test (G4-51, Sprint 4) | In progress: first version on main, being checked against FR-M6-01…05 |
+| M7 | Weekly statistics API (G4-41), statistics view (G4-42); E2E test (G4-52, Sprint 4) | In progress: first version on main, being checked against FR-M7-01…02 |
+| M8 | AI module with Gemini provider and mock mode (G4-43), AI summary view with sources (G4-44); E2E test (G4-53) | In progress: Gemini provider finished and in review (71 server tests pass); E2E test with mock AI done |
+
+**Work completed since PMP-4**
+
+- M5 specialist entries finished: one evaluation per specialist, child and ISO week, edited mark, and entries hidden from the child.
+- M8 real AI provider: Google Gemini behind `server/src/ai.js` (`AI_MODE=gemini`, `GEMINI_API_KEY`, optional `GEMINI_MODEL`). Only the selected week's records are sent, no call is made when there are no records, and the API returns 503 when the provider is not configured and 502 when the call fails. Mock mode stays the default for tests and CI.
+- End-to-end tests for M1, M2, M4 and M8 run in CI.
+- SRS and SDD updated to their final versions to match the implemented system (admin role, new endpoints, Gemini design, error codes).
+
+**Remaining work (Sprint 4, 7–20 Dec)**
+
+End-to-end tests for M3, M5, M6 and M7 (G4-48, G4-50, G4-51, G4-52), branch coverage of at least 60%, the retrospective (PMP-6) and release `v1.0`.
 
 **Changes to the plan (if any):**
+
+- Following the course schedule, this review is held at the end of Week 10 instead of at the final evaluation; the final state at `v1.0` will be summarised in PMP-6.
+- The real AI provider was added in Sprint 3, as required for v0.2, instead of being left to the final release.
+- Pull requests for Sprint 3 were again opened late in the sprint. In Sprint 4 each task gets its own pull request as soon as it is ready, so that review does not pile up at the end.
 
 ---
 
