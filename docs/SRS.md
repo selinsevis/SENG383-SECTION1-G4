@@ -1,8 +1,8 @@
 # Software Requirements Specification (SRS)
 
 **Team name:** G4 (SENG383-SECTION1-G4)  
-**Version:** ☒ First version (Week 6) ☐ Final (Week 10)  
-**Last updated:** 2026-11-15
+**Version:** ☐ First version (Week 6) ☒ Final (Week 10)  
+**Last updated:** 2026-12-06
 
 ---
 
@@ -18,6 +18,7 @@ A child's development is followed by parents and several specialists who each ke
 | Parent | Owns the child's data, sees all records, and links or unlinks specialists to the child. |
 | Specialist | Teacher, psychologist, doctor, special education teacher or coach. Works only with the children they are linked to. |
 | Child | Sees only their own tasks and schedule, and marks tasks as done. |
+| Admin | Operates the system: sees a system overview and the user list, and can link or unlink specialists on behalf of a parent. Never sees password hashes. |
 
 ---
 
@@ -29,9 +30,11 @@ A child's development is followed by parents and several specialists who each ke
 |---|---|---|
 | FR-M1-01 | The system shall allow a registered user to log in with email and password. | Must |
 | FR-M1-02 | The system shall reject a login with a wrong email or password and show an error message. | Must |
-| FR-M1-03 | The system shall take the user's role (parent, specialist, child) from the account; the user shall not choose the role at login. | Must |
+| FR-M1-03 | The system shall take the user's role (parent, specialist, child, admin) from the account; the user shall not choose the role at login. | Must |
 | FR-M1-04 | The system shall show each role only its own screens. | Must |
 | FR-M1-05 | The API shall reject requests without a valid JWT token with HTTP 401. | Must |
+| FR-M1-06 | The system shall return the logged-in user's profile (`GET /api/auth/me`) so the client can restore the session and route by role. | Should |
+| FR-M1-07 | The system shall give the admin a system overview (database status and record counts) and a user list without password hashes. | Could |
 
 ### M2 – Linking specialists
 
@@ -52,6 +55,7 @@ A child's development is followed by parents and several specialists who each ke
 | FR-M3-01 | The system shall allow the parent and linked specialists to add an event with a title, date and time to the child's schedule. | Must |
 | FR-M3-02 | The system shall list the events of a selected week in a weekly view. | Must |
 | FR-M3-03 | The system shall show the child their own events for the current week. | Must |
+| FR-M3-04 | The system shall also show the child's events in a monthly calendar, where a day can be selected to add an event or a task. | Could |
 
 ### M4 – Tasks
 
@@ -79,7 +83,7 @@ A child's development is followed by parents and several specialists who each ke
 | ID | Requirement | Priority |
 |---|---|---|
 | FR-M6-01 | The system shall allow the parent and linked specialists to upload a PDF or image file for the child. | Must |
-| FR-M6-02 | The system shall reject files that are not PDF or image files. | Must |
+| FR-M6-02 | The system shall reject files that are not PDF, PNG or JPEG files, checking the file content and not only its extension, and shall reject files larger than 5 MB. | Must |
 | FR-M6-03 | The system shall list documents with name, type, uploader and upload date. | Must |
 | FR-M6-04 | The system shall allow the parent and linked specialists to view and download a document. | Must |
 | FR-M6-05 | The system shall not show documents to the child, in the UI or through the API. | Must |
@@ -90,6 +94,7 @@ A child's development is followed by parents and several specialists who each ke
 |---|---|---|
 | FR-M7-01 | The system shall show the task completion rate for a selected week as a percentage of tasks due in that week. | Must |
 | FR-M7-02 | The system shall show the completion rate for the selected week broken down by development area. | Must |
+| FR-M7-03 | The system shall not show weekly statistics to the child. | Must |
 
 ### M8 – Role-based AI summary
 
@@ -103,6 +108,9 @@ A child's development is followed by parents and several specialists who each ke
 | FR-M8-06 | The AI summary shall not make decisions or suggest a diagnosis or treatment. | Must |
 | FR-M8-07 | The system shall provide a mock AI mode that returns a fixed summary, used in tests and CI. | Must |
 | FR-M8-08 | Parents and linked specialists shall be able to mark their summary helpful or incorrect. | Must |
+| FR-M8-09 | The system shall support a real AI provider (Google Gemini, `AI_MODE=gemini`) next to the mock mode, configured only through environment variables (`GEMINI_API_KEY`, optional `GEMINI_MODEL`). | Must |
+| FR-M8-10 | The system shall not call the AI provider when the selected week has no records, and shall return HTTP 503 when the provider is not configured and HTTP 502 when the provider call fails. | Should |
+| FR-M8-11 | The system shall save each generated summary so the reader can open it again with its sources. | Should |
 
 ---
 
@@ -115,6 +123,8 @@ A child's development is followed by parents and several specialists who each ke
 | NFR-03 | Data | The system uses only synthetic data created by a seed script; no real personal data is stored. |
 | NFR-04 | Installability | The application starts locally by following the README, with a single command each for backend and frontend. |
 | NFR-05 | Testability | Branch coverage is at least 40% at v0.2 and at least 60% at v1.0. |
+| NFR-06 | Security | Secrets (JWT secret, AI API key) are read from environment variables and are never committed; `server/.env.example` lists them without values. |
+| NFR-07 | Testability | CI runs the backend tests, frontend tests and Playwright end-to-end tests on every pull request, with the AI in mock mode. |
 
 ---
 
@@ -151,6 +161,9 @@ flowchart LR
     P --- UC8[View weekly statistics]
     P --- UC9[View AI summary]
     S --- UC9
+    A([Admin])
+    A --- UC1
+    A --- UC10[View system overview and users]
 ```
 
 ---
@@ -160,3 +173,5 @@ flowchart LR
 | Date | Change | By |
 |---|---|---|
 | 2026-10-31 | First version | Selin Nur Seviş |
+| 2026-11-15 | Added FR-M2-07 (add child profile), FR-M4-05 (undo task completion), FR-M5-05/06 (weekly evaluations) | Selin Nur Seviş |
+| 2026-12-06 | Final version: admin role (FR-M1-07), `auth/me` (FR-M1-06), monthly calendar (FR-M3-04), file checks for M6, FR-M7-03, Gemini provider and error codes (FR-M8-09…11), NFR-06/07 | Selin Nur Seviş |
