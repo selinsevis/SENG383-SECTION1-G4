@@ -137,3 +137,42 @@ test('parent creates a child account and the child logs in to complete its assig
   await page.reload();
   await expect(task.getByText('Tamamlandı', { exact: true })).toBeVisible();
 });
+
+test('M3 lists the selected ISO week and opens the current week for the child', async ({ page, request }) => {
+  await page.clock.setFixedTime(new Date(2021, 0, 1, 12));
+  const response = await request.post('/api/auth/login', {
+    data: { email: 'parent@demo.test', password: 'Demo1234!' },
+  });
+  expect(response.ok()).toBeTruthy();
+  const { token } = await response.json();
+  const events = [
+    { title: 'Weekly schedule Monday', startsAt: '2020-12-28T09:00' },
+    { title: 'Weekly schedule Friday', startsAt: '2021-01-01T10:00' },
+    { title: 'Weekly schedule next week', startsAt: '2021-01-04T10:00' },
+  ];
+  for (const event of events) {
+    const created = await request.post('/api/children/1/events', {
+      headers: { Authorization: `Bearer ${token}` },
+      data: event,
+    });
+    expect(created.status()).toBe(201);
+  }
+
+  await login(page, 'teacher@demo.test');
+  await tab(page, 'Takvim ve görevler');
+  await page.getByRole('button', { name: /^2021-01-01,/ }).click();
+  await page.getByRole('button', { name: 'Haftalık', exact: true }).click();
+  const title = (name) => page.getByRole('heading', { name, exact: true });
+  await expect(page.getByLabel('Yıl', { exact: true })).toHaveValue('2020');
+  await expect(page.getByLabel('Hafta', { exact: true })).toHaveValue('53');
+  await expect(page.locator('.event-row h3')).toHaveText(events.slice(0, 2).map(({ title }) => title));
+  await page.getByLabel('Yıl', { exact: true }).selectOption('2021');
+  await page.getByLabel('Hafta', { exact: true }).selectOption('1');
+  await expect(title(events[2].title)).toBeVisible();
+  await expect(title(events[1].title)).toHaveCount(0);
+
+  await logout(page);
+  await login(page, 'child@demo.test');
+  await expect(title('Bu haftaki etkinliklerim')).toBeVisible();
+  await expect(page.locator('.event-row h3')).toHaveText(events.slice(0, 2).map(({ title }) => title));
+});
