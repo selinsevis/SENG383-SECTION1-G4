@@ -1,8 +1,8 @@
 # Software Design Document (SDD)
 
 **Team name:** G4 (SENG383-SECTION1-G4)  
-**Version:** ☒ First version (Week 6) ☐ Final (Week 10)  
-**Last updated:** 2026-11-15
+**Version:** ☐ First version (Week 6) ☒ Final (Week 10)  
+**Last updated:** 2026-12-06
 
 ---
 
@@ -16,7 +16,7 @@ flowchart LR
     Frontend -- "REST API + JWT" --> Backend["Express backend"]
     Backend --> DB[(SQLite)]
     Backend --> Files["uploads folder"]
-    Backend --> AI["AI module (mock or real)"]
+    Backend --> AI["AI module (mock or Gemini)"]
 ```
 
 In the backend, each request goes through the same steps: the route, a middleware that checks the JWT, a middleware that checks the role and the link to the child, and then the controller and service. This way the access check is in one place and is not forgotten in any screen.
@@ -40,14 +40,14 @@ The JWT secret and the AI key are kept in `server/.env`, which is not pushed to 
 
 | Module | Main components | Implements requirements |
 |---|---|---|
-| M1 | Backend: auth routes, login service (bcrypt, JWT), `authenticate` and `requireRole` middleware. Frontend: login page, role-based routing. | FR-M1-01 … FR-M1-05 |
-| M2 | Backend: link routes and service, `canAccessChild` middleware. Frontend: linked specialists page, specialist's children list. | FR-M2-01 … FR-M2-06 |
-| M3 | Backend: event routes and service (filter by week). Frontend: weekly schedule view, add event form. | FR-M3-01 … FR-M3-03 |
-| M4 | Backend: task routes and service. Frontend: assign task form, assigned tasks list, child's task page. | FR-M4-01 … FR-M4-04 |
-| M5 | Backend: entry routes and service (sets `is_edited` on update). Frontend: entries list and form with "edited" label. | FR-M5-01 … FR-M5-04 |
-| M6 | Backend: document routes, multer upload (PDF and images only), download. Frontend: documents page. | FR-M6-01 … FR-M6-05 |
-| M7 | Backend: statistics service (completion rate, total and by area). Frontend: weekly statistics view. | FR-M7-01, FR-M7-02 |
-| M8 | Backend: AI module with a parent prompt, a specialist prompt and a mock; summary service that selects allowed records. Frontend: summary card with "AI-generated" label and source links. | FR-M8-01 … FR-M8-07 |
+| M1 | Backend: auth routes (`login`, `me`), login service (bcrypt, JWT), `authenticate` and `requireRole` middleware; admin overview and user list. Frontend: login page, role-based routing, admin home. | FR-M1-01 … FR-M1-07 |
+| M2 | Backend: link routes and service, `canAccessChild` middleware, add-child route. Frontend: linked specialists page, specialist's children list, add child form. | FR-M2-01 … FR-M2-07 |
+| M3 | Backend: event routes and service (filter by ISO week or by month). Frontend: weekly schedule view, monthly calendar (`CalendarPanel.jsx`), add event form. | FR-M3-01 … FR-M3-04 |
+| M4 | Backend: task routes and service (complete and undo). Frontend: assign task form, assigned tasks list, child's task page. | FR-M4-01 … FR-M4-05 |
+| M5 | Backend: entry routes and service (one entry per specialist, child and ISO week; sets `is_edited` on update). Frontend: weekly evaluations page (`WeeklyEvaluations.jsx`) with "edited" label. | FR-M5-01 … FR-M5-06 |
+| M6 | Backend: document routes, multer upload (PDF, PNG, JPEG checked by content; at most 5 MB), bytes stored in SQLite, view and download. Frontend: documents panel. | FR-M6-01 … FR-M6-05 |
+| M7 | Backend: statistics service (completion rate, total and by area). Frontend: weekly statistics view. | FR-M7-01 … FR-M7-03 |
+| M8 | Backend: AI module (`server/src/ai.js`) with a parent prompt, a specialist prompt, a mock provider and a Gemini provider; summary service that selects allowed records, saves the summary with source snapshots, and stores feedback. Frontend: summary card with "AI-generated" label, source links and helpful/incorrect buttons. | FR-M8-01 … FR-M8-11 |
 
 **Access rules**
 
@@ -56,6 +56,13 @@ The JWT secret and the AI key are kept in `server/.env`, which is not pushed to 
 - **Child:** only their own tasks and events. Entries, documents, statistics and summaries return 403.
 
 The AI only receives records the reader is allowed to see. The prompts tell the model to use only the given records and not to diagnose, suggest treatment or make decisions.
+
+**AI boundary (M8)**
+
+- `AI_MODE=mock` (default, used in tests and CI) returns a fixed summary built from the week's statistics and performs no network call.
+- `AI_MODE=gemini` sends one `generateContent` request to the Gemini API with the key in `GEMINI_API_KEY` and the model in `GEMINI_MODEL` (default `gemini-flash-latest`). The prompt holds the role's instructions, the week's statistics and only the needed fields of the week's tasks, entries and events; ids, password hashes and files are never sent.
+- If the selected week has no records, no request is made and a fixed "no records" text is saved.
+- A missing key or an unknown mode returns 503; a network error, a non-2xx answer or an empty answer returns 502. The server never falls back to mock silently.
 
 ---
 
@@ -165,16 +172,21 @@ All endpoints except login need a JWT in the `Authorization` header.
 | Method | Endpoint | Description | Module |
 |---|---|---|---|
 | POST | `/api/auth/login` | Log in, returns JWT and role | M1 |
+| GET | `/api/auth/me` | Profile of the logged-in user | M1 |
+| GET | `/api/admin/overview` | Admin: database status and record counts | M1 |
+| GET | `/api/admin/users` | Admin: user list without password hashes | M1 |
 | GET | `/api/children` | Children the user can see | M1, M2 |
 | POST | `/api/children` | Parent creates a profile and login with `{ firstName, lastName, email, password }` | M2 extension |
 | GET | `/api/children/:id/specialists` | List linked specialists | M2 |
 | POST | `/api/children/:id/specialists` | Link a specialist by email | M2 |
 | DELETE | `/api/children/:id/specialists/:specialistId` | Unlink a specialist | M2 |
 | GET | `/api/children/:id/events?year=2026&week=47` | Events of a week | M3 |
+| GET | `/api/children/:id/events?year=2026&month=12` | Events of a month (calendar) | M3 |
 | POST | `/api/children/:id/events` | Add an event | M3 |
 | GET | `/api/children/:id/tasks` | Tasks of the child | M4 |
 | POST | `/api/children/:id/tasks` | Assign a task | M4 |
 | PATCH | `/api/tasks/:taskId/complete` | Child marks a task as done | M4 |
+| PATCH | `/api/tasks/:taskId/undo` | Child returns a task to open | M4 |
 | GET | `/api/tasks/assigned-by-me` | Tasks I assigned, with status | M4 |
 | GET | `/api/children/:id/entries?year=2026&week=46` | Week range and entries, parent or linked specialist | M5 |
 | POST | `/api/children/:id/entries` | Specialist adds `{ year, week, content }` | M5 |
@@ -182,10 +194,14 @@ All endpoints except login need a JWT in the `Authorization` header.
 | GET | `/api/children/:id/documents` | List documents | M6 |
 | POST | `/api/children/:id/documents` | Upload a document | M6 |
 | GET | `/api/documents/:docId/download` | Download a document | M6 |
+| GET | `/api/documents/:docId/view` | View a document in the browser | M6 |
 | GET | `/api/children/:id/stats?year=2026&week=47` | Weekly completion rate | M7 |
-| POST | `/api/children/:id/summary` | Create the weekly AI summary | M8 |
+| POST | `/api/children/:id/summary` | Create the weekly AI summary `{ year, week }` | M8 |
+| GET | `/api/children/:id/summary?year=2026&week=47` | Latest own summary of the week | M8 |
+| GET | `/api/children/:id/summaries/:summaryId/sources/:sourceId` | Source record snapshot of a summary | M8 |
+| POST | `/api/children/:id/summaries/:summaryId/feedback` | Mark a summary `helpful` or `incorrect` | M8 |
 
-Errors: 400 for invalid input, 401 for a missing or wrong token, 403 for no permission, 404 if not found.
+Errors: 400 for invalid input, 401 for a missing or wrong token, 403 for no permission, 404 if not found, 502 if the AI provider fails, 503 if the AI provider is not configured.
 
 ---
 
@@ -250,8 +266,8 @@ sequenceDiagram
     Parent->>Frontend: Click "Get summary"
     Frontend->>Backend: POST /children/1/summary
     Backend->>DB: Get the week's allowed records
-    Backend->>AI: Summarize for parent
-    AI-->>Backend: Summary text
+    Backend->>AI: Summarize for parent (mock or Gemini)
+    AI-->>Backend: Summary text (or 502/503 error)
     Backend->>DB: Save summary and sources
     Backend-->>Frontend: Summary, "AI-generated" label, sources
 ```
@@ -297,6 +313,8 @@ Low-fidelity wireframes of the main screens. They show only the required functio
 |---|---|---|
 | 2026-11-01 | First version | Selin Nur Seviş |
 | 2026-11-07 | Added wireframes of the main screens (Section 6) | Selin Nur Seviş |
+| 2026-11-15 | Implementation update: admin role, data model changes, calendar, task undo, document storage (sections below) | Göktuğ Eskigöçmen |
+| 2026-12-06 | Final version: module table aligned with the code (M1–M8), AI boundary with the Gemini provider, new API endpoints (`auth/me`, admin, month events, task undo, document view, summary GET/sources/feedback), 502/503 errors | Selin Nur Seviş |
 
 
 ## Implementation update 15 November 2026
@@ -306,14 +324,13 @@ endpoint was removed. All child resources go through authenticate and
 canAccessChild. The stand-alone task completion, evaluation edit and document
 read routes resolve their child before enforcing the same ownership/link rules.
 
-M8 currently implements only the deterministic mock provider in `server/src/ai.js`.
+M8 implemented only the deterministic mock provider in `server/src/ai.js` at this point (the Gemini provider was added on 6 December; see "AI boundary" in Section 2).
 It uses separate parent/specialist templates. `POST /api/children/:id/summary`
 collects selected-week tasks, observations and events and persists the summary plus
 source snapshots in a transaction. Source reads repeat the current access check.
 GET returns the latest own-role/own-user summary for the selected week; feedback
 is stored in `ai_feedback`. Child accounts are denied. Unsupported real-provider
 configuration fails explicitly with 503 rather than silently falling back to mock.
-Actual Gemini or GitHub Models integration remains a separate follow-up.
 
 Tasks gained child_id, assigned_by, description, area, due_date and completed_at
 through additive migration, preserving the synthetic skeleton records. New tables
