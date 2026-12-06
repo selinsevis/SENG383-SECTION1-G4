@@ -17,7 +17,7 @@ function summariesRouter(db) {
     sources: db.prepare('SELECT id, source_type AS type, source_id AS recordId FROM ai_summary_sources WHERE summary_id = ? ORDER BY id')
       .all(row.id).map((s) => ({ ...s, url: `/api/children/${req.child.id}/summaries/${row.id}/sources/${s.id}` })) };
   }
-  router.post('/', (req, res) => {
+  router.post('/', async (req, res) => {
     const week = range(req.body || {});
     if (!week) return res.status(400).json({ error: 'Geçerli bir yıl ve hafta seçin.' });
     const sources = [];
@@ -25,7 +25,13 @@ function summariesRouter(db) {
       for (const row of db.prepare(`SELECT * FROM ${table} WHERE child_id = ? AND ${field} >= ? AND ${field} < ? ORDER BY id`)
         .all(req.child.id, week.start, week.end)) sources.push({ type, id: row.id, record: row });
     }
-    const result = generateSummary({ role: req.user.role, week, stats: statistics(db, req.child.id, week), sources });
+    let result;
+    try {
+      result = await generateSummary({ role: req.user.role, week, stats: statistics(db, req.child.id, week), sources });
+    } catch (err) {
+      if (err.status === 502 || err.status === 503) return res.status(err.status).json({ error: err.message });
+      throw err;
+    }
     const id = db.transaction(() => {
       const saved = db.prepare(`INSERT INTO ai_summaries (child_id, created_by, reader_role, week_start, content, mode)
         VALUES (?, ?, ?, ?, ?, ?)`).run(req.child.id, req.user.id, req.user.role, week.start, result.content, result.mode);
