@@ -8,6 +8,50 @@ async function login(page, email, password = 'Demo1234!') {
 async function logout(page) { await page.getByRole('button', { name: 'Log out', exact: true }).click(); await expect(page).toHaveURL(/\/login$/); }
 const tab = (page, name) => page.getByRole('navigation', { name: 'Çocuk paneli' }).getByRole('button', { name, exact: true }).click();
 
+test('M7 updates overall and per-area completion when the selected week changes', async ({ page, request }) => {
+  const password = 'Demo1234!';
+  const headersFor = async (email) => {
+    const response = await request.post('/api/auth/login', { data: { email, password } });
+    expect(response.ok()).toBeTruthy();
+    const { token } = await response.json();
+    return { Authorization: `Bearer ${token}` };
+  };
+  const parent = await headersFor('parent@demo.test');
+  const child = await headersFor('child@demo.test');
+  const fixtures = [
+    { area: 'motor', dueDate: '2020-12-28', completed: true },
+    { area: 'motor', dueDate: '2021-01-03', completed: false },
+    { area: 'language', dueDate: '2020-12-30', completed: true },
+    { area: 'language', dueDate: '2021-01-04', completed: false },
+  ];
+  for (const { area, dueDate, completed } of fixtures) {
+    const response = await request.post('/api/children/1/tasks', {
+      headers: parent,
+      data: { title: `Statistics fixture ${dueDate}`, description: 'Synthetic task', area, dueDate },
+    });
+    expect(response.status()).toBe(201);
+    const { id } = await response.json();
+    if (completed) {
+      const completion = await request.patch(`/api/tasks/${id}/complete`, { headers: child });
+      expect(completion.ok()).toBeTruthy();
+    }
+  }
+
+  await page.clock.setFixedTime(new Date(2021, 0, 1, 12));
+  await login(page, 'parent@demo.test');
+  const panel = page.locator('section').filter({
+    has: page.getByRole('heading', { name: 'Haftalık istatistikler', exact: true }),
+  });
+  await expect(panel.locator('.stats-hero')).toContainText('%66.7');
+  await expect(panel.getByRole('progressbar', { name: 'Motor' })).toHaveAttribute('value', '50');
+  await expect(panel.getByRole('progressbar', { name: 'Dil' })).toHaveAttribute('value', '100');
+  await page.getByLabel('Yıl', { exact: true }).selectOption('2021');
+  await page.getByLabel('Hafta', { exact: true }).selectOption('1');
+  await expect(panel.locator('.stats-hero')).toContainText('%0');
+  await expect(panel.locator('.stats-hero')).toContainText('1 görevin 0 tanesi tamamlandı.');
+  await expect(panel.getByRole('progressbar', { name: 'Dil' })).toHaveAttribute('value', '0');
+});
+
 test('login rejects wrong password and restores the correct role on reload', async ({ page }) => {
   await login(page, 'parent@demo.test', 'wrong');
   await expect(page.getByRole('alert')).toHaveText('Invalid email or password');
