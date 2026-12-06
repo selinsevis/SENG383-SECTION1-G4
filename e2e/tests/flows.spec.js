@@ -65,7 +65,7 @@ test('Flow 3: mock summary has sources, source details, feedback and saved histo
   await expect(page.getByText('AI-generated · mock · parent', { exact: true })).toBeVisible();
 });
 
-test('calendar, document upload/download and statistics are connected to the child', async ({ page }) => {
+test('calendar, document upload/download and statistics are connected to the child', async ({ page, request }) => {
   await login(page, 'parent@demo.test'); await tab(page, 'Takvim ve görevler');
   await expect(page.locator('.workspace-toolbar').getByLabel('Yıl', { exact: true })).toHaveCount(0);
   await expect(page.locator('.calendar-day')).toHaveCount(42);
@@ -78,8 +78,16 @@ test('calendar, document upload/download and statistics are connected to the chi
   await tab(page, 'Belgeler');
   const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jLz8AAAAASUVORK5CYII=', 'base64');
   await page.getByLabel('PDF veya resim', { exact: true }).setInputFiles({ name: 'synthetic.png', mimeType: 'image/png', buffer: png });
+  const uploaded = page.waitForResponse((response) => response.request().method() === 'POST' &&
+    new URL(response.url()).pathname === '/api/children/1/documents');
   await page.getByRole('button', { name: 'Belge yükle', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'synthetic.png', exact: true })).toBeVisible();
+  const upload = await uploaded;
+  expect(upload.status()).toBe(201);
+  const { id, uploadedAt } = await upload.json();
+  const documentRow = page.locator('.document-row').filter({ hasText: 'synthetic.png' });
+  await expect(documentRow).toContainText('image/png');
+  await expect(documentRow).toContainText('Ayşe Demo (Parent)');
+  await expect(documentRow).toContainText(uploadedAt);
   const popup = page.waitForEvent('popup');
   await page.getByRole('button', { name: 'Görüntüle', exact: true }).click();
   const preview = await popup;
@@ -89,6 +97,16 @@ test('calendar, document upload/download and statistics are connected to the chi
   await page.getByRole('button', { name: 'İndir', exact: true }).click();
   expect((await download).suggestedFilename()).toBe('synthetic.png');
   await tab(page, 'Genel bakış'); await expect(page.getByRole('heading', { name: 'Haftalık istatistikler', exact: true })).toBeVisible();
+
+  const loginResponse = await request.post('/api/auth/login', {
+    data: { email: 'child@demo.test', password: 'Demo1234!' },
+  });
+  expect(loginResponse.ok()).toBeTruthy();
+  const { token } = await loginResponse.json();
+  for (const path of ['/api/children/1/documents', `/api/documents/${id}/view`, `/api/documents/${id}/download`]) {
+    const response = await request.get(path, { headers: { Authorization: `Bearer ${token}` } });
+    expect(response.status()).toBe(403);
+  }
 });
 
 test('admin previews actual role permissions and mobile layout stays within viewport', async ({ page }) => {
