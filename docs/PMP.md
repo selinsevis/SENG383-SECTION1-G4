@@ -156,14 +156,14 @@ M1 login page and role routing, M2, M3, M4, the first end-to-end test running in
 | PMP-4 | Progress review v0.2 (G4-45) | Done (this pull request series) |
 | PMP-5 | Progress review at the end of Sprint 3 (G4-54) | Done (this section) |
 | PMP-6 | Retrospective (G4-55) | Not started (Sprint 4) |
-| M1 | SRS and SDD final versions (G4-58, G4-59); E2E test (G4-46) | In progress: E2E test done; SRS and SDD final versions in review |
+| M1 | SRS and SDD final versions (G4-58, G4-59); E2E test (G4-46) | Done (#17, #18) |
 | M2 | E2E test (G4-47) | Done |
-| M3 | Weekly schedule view (G4-33); E2E test (G4-48, Sprint 4) | In progress: events API and monthly calendar done; weekly view in progress |
+| M3 | Weekly schedule view (G4-33); E2E test (G4-48) | Done: weekly view merged (#21); E2E test finished early (#23) |
 | M4 | E2E test (G4-49) | Done |
 | M5 | Entries API with edited mark (G4-37), entries page (G4-38); E2E test (G4-50, Sprint 4) | Done (E2E test in Sprint 4) |
-| M6 | Upload/download API (G4-39), documents page (G4-40); E2E test (G4-51, Sprint 4) | In progress: first version on main, being checked against FR-M6-01…05 |
-| M7 | Weekly statistics API (G4-41), statistics view (G4-42); E2E test (G4-52, Sprint 4) | In progress: first version on main, being checked against FR-M7-01…02 |
-| M8 | AI module with Gemini provider and mock mode (G4-43), AI summary view with sources (G4-44); E2E test (G4-53) | In progress: Gemini provider finished and in review (71 server tests pass); E2E test with mock AI done |
+| M6 | Upload/download API (G4-39), documents page (G4-40); E2E test (G4-51) | Done: checked against FR-M6-01…05; E2E test finished early (#24) |
+| M7 | Weekly statistics API (G4-41), statistics view (G4-42); E2E test (G4-52) | Done: checked against FR-M7-01…02; E2E test finished early (#25) |
+| M8 | AI module with Gemini provider and mock mode (G4-43), AI summary view with sources (G4-44); E2E test (G4-53) | Done: Gemini provider merged (#16) with setup notes in the README (#22); 76 server tests pass |
 
 **Work completed since PMP-4**
 
@@ -174,7 +174,7 @@ M1 login page and role routing, M2, M3, M4, the first end-to-end test running in
 
 **Remaining work (Sprint 4, 7–20 Dec)**
 
-End-to-end tests for M3, M5, M6 and M7 (G4-48, G4-50, G4-51, G4-52), branch coverage of at least 60%, the retrospective (PMP-6) and release `v1.0`.
+End-to-end test for M5 (G4-50), branch coverage of at least 60%, the retrospective (PMP-6) and release `v1.0`. Release `v0.2` was tagged on 6 December.
 
 **Changes to the plan (if any):**
 
