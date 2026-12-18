@@ -186,5 +186,24 @@ End-to-end test for M5 (G4-50), branch coverage of at least 60%, the retrospecti
 
 ## PMP-6. Retrospective
 
-- What worked well in using Jira:
-- What we would do differently:
+**Date:** 2026-12-18 (Week 12, end of Sprint 4)
+
+**Final state at v1.0**
+
+- All epics M1–M8 and PMP-1…PMP-6 are Done in Jira. Each of M1–M8 has an end-to-end test in CI; the last one, for M5 (G4-50), checks that an edited evaluation is marked "Düzenlendi" and that the child cannot see evaluations in the UI or through the API.
+- 76 server tests pass with 86% branch coverage (NFR-05 asks for at least 60% at v1.0; CI fails below 60%). The frontend unit tests and 11 Playwright tests pass.
+- Release `v1.0` is tagged on main.
+
+**What worked well in using Jira:**
+
+- One epic per module (M1–M8) and per PMP section made ownership clear: each of us knew which epics were ours, and the board showed at a glance what was left before each release.
+- Naming branches, commits and pull requests after the Jira key (for example `G4-50-m5-e2e`) linked the code to the task, so progress reviews could be written directly from the board and the pull request list.
+- Planning the end-to-end tests as separate tasks under each epic kept testing visible. Several of them were finished a sprint early, which left Sprint 4 for polishing instead of catching up.
+- Four two-week sprints that ended on the course deadlines (v0.0, v0.1, v0.2, v1.0) gave a fixed rhythm for reviews and releases.
+
+**What we would do differently:**
+
+- Merge pull requests continuously. In Sprints 2 and 3 pull requests waited until the end of the sprint, so v0.1 and PMP-3 were merged after the Week 8 deadline. The two-day review rule we added in Week 8 helped, but we would set it from the first sprint.
+- Keep one task per pull request from the start. PR #14 combined M3, M4 and first versions of M5–M8 in one commit, which made review and the Jira history harder to follow.
+- Move tasks across the board while working, not at the end of the sprint, so the board always shows the real state.
+- Split large tasks (such as the AI module) into smaller Jira tasks with their own estimates, so a sprint's remaining work is easier to judge.
