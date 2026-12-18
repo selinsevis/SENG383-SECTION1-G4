@@ -175,6 +175,30 @@ test('M5 specialist writes an evaluation and parent reads it in the selected wee
   await expect(page.getByText('Bu hafta için henüz değerlendirme yok.', { exact: true })).toBeVisible();
 });
 
+test('M5 edited evaluation is marked "Düzenlendi" and stays hidden from the child', async ({ page, request }) => {
+  await login(page, 'teacher@demo.test'); await tab(page, 'Değerlendirmeler');
+  const field = page.getByLabel('Değerlendirme', { exact: true });
+  const save = page.getByRole('button', { name: 'Değerlendirmeyi kaydet', exact: true });
+  await field.fill('E2E M5 first observation'); await save.click();
+  await expect(page.getByRole('heading', { name: 'Değerlendirmeni düzenle', exact: true })).toBeVisible();
+  await field.fill('E2E M5 edited observation'); await save.click();
+  const entry = page.locator('.evaluation-entry').filter({ hasText: 'E2E M5 edited observation' });
+  await expect(entry).toContainText('Düzenlendi');
+  await expect(page.locator('.evaluation-content').filter({ hasText: 'E2E M5 first observation' })).toHaveCount(0);
+
+  await logout(page); await login(page, 'parent@demo.test'); await tab(page, 'Değerlendirmeler');
+  await expect(page.locator('.evaluation-entry').filter({ hasText: 'E2E M5 edited observation' })).toContainText('Düzenlendi');
+
+  await logout(page); await login(page, 'child@demo.test');
+  await expect(page).toHaveURL(/\/child$/);
+  await expect(page.getByRole('button', { name: 'Değerlendirmeler', exact: true })).toHaveCount(0);
+  await expect(page.getByText('E2E M5 edited observation')).toHaveCount(0);
+  const childLogin = await request.post('/api/auth/login', { data: { email: 'child@demo.test', password: 'Demo1234!' } });
+  const { token } = await childLogin.json();
+  const api = await request.get('/api/children/1/entries', { headers: { Authorization: `Bearer ${token}` } });
+  expect(api.status()).toBe(403);
+});
+
 test('parent creates a child account and the child logs in to complete its assigned task', async ({ page }) => {
   await login(page, 'parent@demo.test');
   await page.locator('.add-child-disclosure > summary').click();
